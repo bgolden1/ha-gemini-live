@@ -24,6 +24,13 @@ All notable changes to Gemini Live for Home Assistant are documented here.
   the same Bedrock endpoint.
   [Issue #25](https://github.com/matt123p/ha-gemini-live/issues/25)
 
+## 1.0.16
+
+- The GPT Realtime provider leaves `voice` out of the session setup when the
+  configured voice is blank or set to `none`, `default`, `server-default`, or
+  `-`. A local endpoint whose model lists no voices can now be configured; the
+  server speaks with its own default voice. Named voices are unchanged.
+
 ## 1.0.14
 
 - Added **Amazon Nova (Bedrock)** as an Assist provider. Nova 2.5 Sonic is the

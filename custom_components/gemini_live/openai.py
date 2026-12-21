@@ -35,6 +35,18 @@ _HANDLED_EVENT_TYPES = frozenset(
 
 _LOGGER = logging.getLogger(__name__)
 
+# A blank voice, or one of these words, leaves the voice out of the session so
+# the server speaks with its own default. Local backends may list no voices.
+_NO_VOICE_VALUES = frozenset({"", "none", "default", "server-default", "-"})
+
+
+def _voice_setting(voice: str | None) -> str | None:
+    """Return the voice to send, or None to leave the voice out of the session."""
+    if voice is None:
+        return None
+    cleaned = voice.strip()
+    return None if cleaned.casefold() in _NO_VOICE_VALUES else cleaned
+
 
 class RealtimeEndpointError(ValueError):
     """A custom realtime endpoint or its credentials are unusable."""
@@ -333,6 +345,13 @@ class OpenAIRealtimeSession:
         else:
             turn_detection = None
 
+        audio_output: dict[str, Any] = {
+            "format": {"type": "audio/pcm", "rate": 24000},
+        }
+        voice = _voice_setting(config.voice)
+        if voice is not None:
+            audio_output["voice"] = voice
+
         await self._send({
             "type": "session.update",
             "session": {
@@ -346,10 +365,7 @@ class OpenAIRealtimeSession:
                         "turn_detection": turn_detection,
                         "transcription": {"model": _TRANSCRIPTION_MODEL},
                     },
-                    "output": {
-                        "format": {"type": "audio/pcm", "rate": 24000},
-                        "voice": config.voice,
-                    },
+                    "output": audio_output,
                 },
                 "tools": tools,
                 "tool_choice": "auto",

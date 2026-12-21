@@ -233,3 +233,26 @@ async def test_transcript_deltas_passthrough_when_enabled():
         LiveEvent(output_transcript="hello"),
         LiveEvent(turn_complete=True),
     ]
+
+
+async def _session_update_with_voice(voice: str) -> dict:
+    """Send a session.update for one configured voice and return its session body."""
+    websocket = _FakeWebSocket([{"type": "session.updated"}])
+    session = OpenAIRealtimeSession(websocket, support_barge_in=False)
+    await session.async_configure(_make_config(voice=voice))
+    return websocket.sent[0]["session"]
+
+
+async def test_blank_or_none_voice_leaves_the_voice_out_of_the_session():
+    for voice in ("", "   ", "none", "Default", "server-default", "-"):
+        session_update = await _session_update_with_voice(voice)
+        assert "voice" not in session_update["audio"]["output"]
+        assert session_update["audio"]["output"]["format"] == {
+            "type": "audio/pcm",
+            "rate": 24000,
+        }
+
+
+async def test_named_voice_is_sent_without_surrounding_space():
+    session_update = await _session_update_with_voice(" marin ")
+    assert session_update["audio"]["output"]["voice"] == "marin"
